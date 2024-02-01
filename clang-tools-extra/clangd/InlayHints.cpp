@@ -18,11 +18,13 @@
 #include "clang/AST/DeclarationName.h"
 #include "clang/AST/Expr.h"
 #include "clang/AST/ExprCXX.h"
+#include "clang/AST/LambdaCapture.h"
 #include "clang/AST/RecursiveASTVisitor.h"
 #include "clang/AST/Stmt.h"
 #include "clang/AST/StmtVisitor.h"
 #include "clang/AST/Type.h"
 #include "clang/Basic/Builtins.h"
+#include "clang/Basic/Lambda.h"
 #include "clang/Basic/OperatorKinds.h"
 #include "clang/Basic/SourceLocation.h"
 #include "clang/Basic/SourceManager.h"
@@ -349,6 +351,14 @@ maybeDropCxxExplicitObjectParameters(ArrayRef<const ParmVarDecl *> Params) {
   return Params;
 }
 
+llvm::StringRef getLambdaCaptureName(const LambdaCapture &Capture) {
+  if (Capture.capturesVariable())
+    return Capture.getCapturedVar()->getName();
+  if (Capture.capturesThis())
+    return llvm::StringRef{"this"};
+  return llvm::StringRef{"unknown"};
+}
+
 template <typename R>
 std::string joinAndTruncate(const R &Range, size_t MaxLength) {
   std::string Out;
@@ -447,6 +457,13 @@ public:
       return true;
     // FIXME: Handle other forms of a pseudo object expression.
     return RecursiveASTVisitor<InlayHintVisitor>::TraversePseudoObjectExpr(E);
+  }
+
+  bool VisitCXXThisExpr(CXXThisExpr *CTE) {
+    if (Cfg.InlayHints.ImplicitThis && CTE->isImplicit())
+      addInlayHint(CTE->getLocation(), HintSide::Left,
+                   InlayHintKind::ImplicitThis, "", "this->", "");
+    return true;
   }
 
   bool VisitCallExpr(CallExpr *E) {
@@ -598,6 +615,13 @@ public:
   }
 
   bool VisitLambdaExpr(LambdaExpr *E) {
+    if (Cfg.InlayHints.LambdaCaptures && E->getCaptureDefault() != LCD_None &&
+        !E->implicit_captures().empty()) {
+      std::string FormattedCaptureList = joinAndTruncate(
+          llvm::map_range(E->implicit_captures(), getLambdaCaptureName),
+          Cfg.InlayHints.TypeNameLimit);
+      addImplicitCaptureHint(E->getCaptureDefaultLoc(), FormattedCaptureList);
+    }
     FunctionDecl *D = E->getCallOperator();
     if (!E->hasExplicitResultType()) {
       SourceLocation TypeHintLoc;
@@ -619,6 +643,14 @@ public:
   }
 
   bool VisitVarDecl(VarDecl *D) {
+    if (Cfg.InlayHints.DefaultInitializations && D->hasInit() &&
+        isa<CXXConstructExpr>(D->getInit()) &&
+        !llvm::dyn_cast<CXXConstructExpr>(D->getInit())
+             ->getParenOrBraceRange()
+             .isValid())
+      addInlayHint(D->getEndLoc(), HintSide::Right, InlayHintKind::DefaultInit,
+                   "", "{}", "");
+
     // Do not show hints for the aggregate in a structured binding,
     // but show hints for the individual bindings.
     if (auto *DD = dyn_cast<DecompositionDecl>(D)) {
@@ -828,7 +860,7 @@ private:
                   : SourceText;
           if (NameHint)
             FormattedDefaultArgs.emplace_back(
-                llvm::formatv("{0}: {1}", Name, Abbrev));
+                llvm::formatv("{0} = {1}", Name, Abbrev));
           else
             FormattedDefaultArgs.emplace_back(llvm::formatv("{0}", Abbrev));
         }
@@ -1053,7 +1085,10 @@ private:
       CHECK_KIND(Type, DeducedTypes);
       CHECK_KIND(Designator, Designators);
       CHECK_KIND(BlockEnd, BlockEnd);
+      CHECK_KIND(LambdaCapture, LambdaCaptures);
       CHECK_KIND(DefaultArgument, DefaultArguments);
+      CHECK_KIND(DefaultInit, DefaultInitializations);
+      CHECK_KIND(ImplicitThis, ImplicitThis);
 #undef CHECK_KIND
     }
 
@@ -1120,6 +1155,11 @@ private:
     if (!FD || !FD->getIdentifier() || FD->getName() == Binding->getName())
       return;
     addDesignatorHint(Binding->getLocation(), ("." + FD->getName()).str());
+  }
+
+  void addImplicitCaptureHint(SourceRange R, llvm::StringRef Text) {
+    addInlayHint(R, HintSide::Right, InlayHintKind::LambdaCapture,
+                 /*Prefix=*/": ", Text, /*Suffix=*/"");
   }
 
   bool shouldPrintTypeHint(llvm::StringRef TypeName) const noexcept {

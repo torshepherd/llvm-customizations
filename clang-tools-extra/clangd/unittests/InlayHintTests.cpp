@@ -87,7 +87,10 @@ Config noHintsConfig() {
   C.InlayHints.DeducedTypes = false;
   C.InlayHints.Designators = false;
   C.InlayHints.BlockEnd = false;
+  C.InlayHints.LambdaCaptures = false;
+  C.InlayHints.DefaultInitializations = false;
   C.InlayHints.DefaultArguments = false;
+  C.InlayHints.ImplicitThis = false;
   return C;
 }
 
@@ -1533,8 +1536,8 @@ TEST(DefaultArguments, Smoke) {
   )cpp";
 
   assertHints(InlayHintKind::DefaultArgument, Code, DefaultOptsForTests,
-              ExpectedHint{"A: 4", "default1", Left},
-              ExpectedHint{", B: 1, C: foo()", "default2", Left},
+              ExpectedHint{"A = 4", "default1", Left},
+              ExpectedHint{", B = 1, C = foo()", "default2", Left},
               ExpectedHint{"5", "unnamed", Left});
 
   assertHints(InlayHintKind::Parameter, Code, DefaultOptsForTests,
@@ -1580,6 +1583,46 @@ TEST(DefaultArguments, WithoutParameterNames) {
               ExpectedHint{", Baz{}", "brace3", Left});
 
   assertHints(InlayHintKind::Parameter, Code, DefaultOptsForTests);
+}
+
+TEST(LambdaCaptures, Smoke) {
+  Config Cfg = noHintsConfig();
+  Cfg.InlayHints.LambdaCaptures = true;
+  WithContextValue WithCfg(Config::Key, std::move(Cfg));
+  assertHints(InlayHintKind::LambdaCapture, R"cpp(
+    void f(int A) {
+      auto Captures = [$CaptureDefault[[&]]] { return A; };
+      auto Empty = [&] { return 0; };
+      auto Explicit = [&A] { return A; };
+    }
+  )cpp",
+              DefaultOptsForTests,
+              ExpectedHint{": A", "CaptureDefault", Right});
+}
+
+TEST(DefaultInitializations, Smoke) {
+  Config Cfg = noHintsConfig();
+  Cfg.InlayHints.DefaultInitializations = true;
+  WithContextValue WithCfg(Config::Key, std::move(Cfg));
+  assertHints(InlayHintKind::DefaultInit, R"cpp(
+    struct S { S(); };
+    S $Implicit[[Instance]];
+    S Explicit{};
+  )cpp",
+              DefaultOptsForTests, ExpectedHint{"{}", "Implicit", Right});
+}
+
+TEST(ImplicitThis, Smoke) {
+  Config Cfg = noHintsConfig();
+  Cfg.InlayHints.ImplicitThis = true;
+  WithContextValue WithCfg(Config::Key, std::move(Cfg));
+  assertHints(InlayHintKind::ImplicitThis, R"cpp(
+    struct S {
+      int N;
+      int f() { return $Member[[N]] + this->N; }
+    };
+  )cpp",
+              DefaultOptsForTests, ExpectedHint{"this->", "Member", Left});
 }
 
 TEST(TypeHints, Deduplication) {
@@ -1704,7 +1747,7 @@ TEST(TypeHints, SubstTemplateParameterAliases) {
   )cpp";
 
   llvm::StringRef VectorIntPtr = R"cpp(
-    vector<int *> array;
+    vector<int *> $init[[array]];
     auto $no_modifier[[x]] = array[3];
     auto* $ptr_modifier[[ptr]] = &array[3];
     auto& $ref_modifier[[ref]] = array[3];
@@ -1728,7 +1771,7 @@ TEST(TypeHints, SubstTemplateParameterAliases) {
       ExpectedHint{": non_template_iterator", "end"});
 
   llvm::StringRef VectorInt = R"cpp(
-  vector<int> array;
+  vector<int> $init[[array]];
   auto $no_modifier[[by_value]] = array[3];
   auto* $ptr_modifier[[ptr]] = &array[3];
   auto& $ref_modifier[[ref]] = array[3];
@@ -2031,7 +2074,7 @@ TEST(ParameterHints, PseudoObjectExpr) {
     int printf(const char *Format, ...);
 
     int main() {
-      S s;
+      S $init[[s]];
       __builtin_dump_struct(&s, printf); // Not `Format: __builtin_dump_struct()`
       printf($Param[["Hello, %d"]], 42); // Normal calls are not affected.
       // This builds a PseudoObjectExpr, but here it's useful for showing the
