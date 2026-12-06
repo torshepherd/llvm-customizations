@@ -17,6 +17,7 @@
 #include "llvm/ADT/Hashing.h"
 #include "llvm/ADT/Sequence.h"
 #include "llvm/ADT/SmallString.h"
+#include "llvm/ADT/SmallVector.h"
 #include "llvm/ADT/StringRef.h"
 #include "llvm/ADT/bit.h"
 #include "llvm/Support/Alignment.h"
@@ -228,6 +229,45 @@ APInt& APInt::operator-=(uint64_t RHS) {
   return clearUnusedBits();
 }
 
+// For long, sparse operands, avoid walking the gaps in the inner operand on
+// every row. Bail out early for dense inputs so they use the regular kernel.
+static bool tryMultiplySparse(MutableArrayRef<APInt::WordType> Dst,
+                              ArrayRef<APInt::WordType> Inner,
+                              ArrayRef<APInt::WordType> Outer) {
+  if (Inner.size() < 256)
+    return false;
+
+  SmallVector<unsigned, 8> Nonzero;
+  const size_t Limit = Inner.size() / 16;
+  for (unsigned I = 0; I != Inner.size(); ++I) {
+    if (Inner[I] == 0)
+      continue;
+    if (Nonzero.size() == Limit)
+      return false;
+    Nonzero.push_back(I);
+  }
+
+  for (unsigned Row = 0; Row != Outer.size(); ++Row) {
+    if (Outer[Row] == 0)
+      continue;
+    for (unsigned Column : Nonzero) {
+      const unsigned Index = Row + Column;
+      if (Index >= Dst.size())
+        break;
+      if (Index + 1 == Dst.size()) {
+        Dst[Index] += Inner[Column] * Outer[Row];
+        break;
+      }
+      APInt::WordType Product[2];
+      APInt::tcMultiplyPart(Product, &Inner[Column], Outer[Row], 0, 1, 2,
+                            /*add=*/false);
+      if (APInt::tcAdd(Dst.data() + Index, Product, 0, 2))
+        APInt::tcIncrement(Dst.data() + Index + 2, Dst.size() - Index - 2);
+    }
+  }
+  return true;
+}
+
 APInt APInt::operator*(const APInt& RHS) const {
   assert(BitWidth == RHS.BitWidth && "Bit widths must be the same");
   if (LLVM_LIKELY(isSingleWord()))
@@ -266,6 +306,11 @@ APInt APInt::operator*(const APInt& RHS) const {
   }
 
   APInt Result(BitWidth, 0);
+  if (tryMultiplySparse({Result.U.pVal, Words}, {Inner, InnerWords},
+                        {Outer, OuterWords})) {
+    Result.clearUnusedBits();
+    return Result;
+  }
   for (unsigned I = 0; I != OuterWords; ++I) {
     if (Outer[I] == 0)
       continue;

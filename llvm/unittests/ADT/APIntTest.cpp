@@ -79,6 +79,26 @@ TEST(APIntTest, DivideLowBitMasks) {
   }
 }
 
+TEST(APIntTest, MultiplySparseLongOperands) {
+  constexpr unsigned Width = 33023;
+  const unsigned Words = APInt::getNumWords(Width);
+  SmallVector<uint64_t> LHS(Words), RHS(Words), Product(Words);
+  for (unsigned I = 0; I != 16; ++I) {
+    // Overlapping pairs with maximal limbs force carries into neighbours.
+    LHS[I * 17] = UINT64_MAX;
+    RHS[I * 17] = UINT64_MAX - I;
+  }
+  LHS.back() = UINT64_MAX;
+  RHS.back() = UINT64_MAX;
+  for (unsigned I = 0; I != 3; ++I) {
+    APInt A(Width, LHS), B(Width, RHS);
+    APInt::tcMultiply(Product.data(), A.getRawData(), B.getRawData(), Words);
+    EXPECT_EQ(A * B, APInt(Width, Product));
+    EXPECT_EQ(B * A, APInt(Width, Product));
+    RHS[I + 1] = UINT64_MAX;
+  }
+}
+
 TEST(APIntTest, IsSameValue) {
   APInt One8(8, 1, /*isSigned=*/false);
   APInt Three4(4, 3, /*isSigned=*/false);
