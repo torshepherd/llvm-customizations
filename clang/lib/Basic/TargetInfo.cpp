@@ -206,10 +206,15 @@ TargetInfo::TargetInfo(const llvm::Triple &T) : Triple(T) {
 TargetInfo::~TargetInfo() {}
 
 size_t TargetInfo::getMaxBitIntWidth() const {
-  // Consider -fexperimental-max-bitint-width= first.
+  // Leave room for alignment and arithmetic with widths up to twice the
+  // requested precision in the constant evaluators.
+  constexpr unsigned MaxExperimentalWidth = 1U << 30;
   if (MaxBitIntWidth)
-    return std::min<size_t>(*MaxBitIntWidth, llvm::IntegerType::MAX_INT_BITS);
+    return std::clamp(*MaxBitIntWidth, getLongLongWidth(), MaxExperimentalWidth);
+  return getDefaultMaxBitIntWidth();
+}
 
+size_t TargetInfo::getDefaultMaxBitIntWidth() const {
   // FIXME: this value should be llvm::IntegerType::MAX_INT_BITS, which is
   // maximum bit width that LLVM claims its IR can support. However, most
   // backends currently have a bug where they only support float to int

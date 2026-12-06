@@ -698,9 +698,12 @@ public:
     return false;
   }
 
-  // Different targets may support a different maximum width for the _BitInt
-  // type, depending on what operations are supported.
-  virtual size_t getMaxBitIntWidth() const;
+  /// Maximum width accepted by the frontend, including any experimental
+  /// override. This may exceed the width that can be lowered to LLVM IR.
+  size_t getMaxBitIntWidth() const;
+
+  // Targets can choose a default based on the operations they support.
+  virtual size_t getDefaultMaxBitIntWidth() const;
 
   /// Determine whether the target has fast native support for operations
   /// on half types.

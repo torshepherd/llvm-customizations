@@ -9312,13 +9312,13 @@ def fobjc_gc_only : Flag<["-"], "fobjc-gc-only">, Group<f_Group>,
 def fobjc_gc : Flag<["-"], "fobjc-gc">, Group<f_Group>,
   HelpText<"Enable Objective-C garbage collection">;
 
+} // let Visibility = [CC1Option]
+
 def fexperimental_max_bitint_width_EQ:
   Joined<["-"], "fexperimental-max-bitint-width=">, Group<f_Group>,
-  MetaVarName<"<N>">,
-  HelpText<"Set the maximum bitwidth for _BitInt (this option is expected to be removed in the future)">,
+  MetaVarName<"<N>">, Visibility<[ClangOption, CC1Option]>,
+  HelpText<"Set the frontend maximum bit width for _BitInt, including types usable only during constant evaluation">,
   MarshallingInfoInt<LangOpts<"MaxBitIntWidth">>;
-
-} // let Visibility = [CC1Option]
 
 //===----------------------------------------------------------------------===//
 // Header Search Options

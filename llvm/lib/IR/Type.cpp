@@ -332,7 +332,10 @@ Type *Type::getWasm_FuncrefTy(LLVMContext &C) {
 
 IntegerType *IntegerType::get(LLVMContext &C, unsigned NumBits) {
   assert(NumBits >= MIN_INT_BITS && "bitwidth too small");
-  assert(NumBits <= MAX_INT_BITS && "bitwidth too large");
+  if (LLVM_UNLIKELY(NumBits > MAX_INT_BITS))
+    reportFatalUsageError(Twine("integer type i") + Twine(NumBits) +
+                          " cannot be emitted to LLVM IR (maximum width is " +
+                          Twine(unsigned(MAX_INT_BITS)) + " bits)");
 
   // Check for the built-in integer types
   switch (NumBits) {

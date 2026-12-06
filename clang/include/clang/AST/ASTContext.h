@@ -3447,7 +3447,7 @@ public:
 
 private:
   // Helper for integer ordering
-  unsigned getIntegerRank(const Type *T) const;
+  uint64_t getIntegerRank(const Type *T) const;
 
 public:
   //===--------------------------------------------------------------------===//

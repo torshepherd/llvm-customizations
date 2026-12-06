@@ -8364,13 +8364,13 @@ int ASTContext::getFloatingTypeSemanticOrder(QualType LHS, QualType RHS) const {
 /// getIntegerRank - Return an integer conversion rank (C99 6.3.1.1p1). This
 /// routine will assert if passed a built-in type that isn't an integer or enum,
 /// or if it is not canonicalized.
-unsigned ASTContext::getIntegerRank(const Type *T) const {
+uint64_t ASTContext::getIntegerRank(const Type *T) const {
   assert(T->isCanonicalUnqualified() && "T should be canonicalized");
 
   // Results in this 'losing' to any type of the same size, but winning if
   // larger.
   if (const auto *EIT = dyn_cast<BitIntType>(T))
-    return 0 + (EIT->getNumBits() << 3);
+    return uint64_t(EIT->getNumBits()) << 3;
 
   if (const auto *OBT = dyn_cast<OverflowBehaviorType>(T))
     return getIntegerRank(OBT->getUnderlyingType().getTypePtr());
@@ -8580,8 +8580,8 @@ int ASTContext::getIntegerTypeOrder(QualType LHS, QualType RHS) const {
   bool LHSUnsigned = LHSC->isUnsignedIntegerType();
   bool RHSUnsigned = RHSC->isUnsignedIntegerType();
 
-  unsigned LHSRank = getIntegerRank(LHSC);
-  unsigned RHSRank = getIntegerRank(RHSC);
+  uint64_t LHSRank = getIntegerRank(LHSC);
+  uint64_t RHSRank = getIntegerRank(RHSC);
 
   if (LHSUnsigned == RHSUnsigned) {  // Both signed or both unsigned.
     if (LHSRank == RHSRank) return 0;

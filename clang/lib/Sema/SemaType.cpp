@@ -2021,7 +2021,10 @@ QualType Sema::BuildBitIntType(bool IsUnsigned, Expr *BitWidth,
   if (ICE.isInvalid())
     return QualType();
 
-  size_t NumBits = Bits.getZExtValue();
+  const size_t MaxBits = getASTContext().getTargetInfo().getMaxBitIntWidth();
+  // The width expression can itself have arbitrary precision.
+  const uint64_t NumBits = Bits.isNegative() ? MaxBits + 1
+                                             : Bits.getLimitedValue(MaxBits + 1);
   if (!IsUnsigned && NumBits < 2) {
     Diag(Loc, diag::err_bit_int_bad_size) << 0;
     return QualType();
@@ -2032,10 +2035,9 @@ QualType Sema::BuildBitIntType(bool IsUnsigned, Expr *BitWidth,
     return QualType();
   }
 
-  const TargetInfo &TI = getASTContext().getTargetInfo();
-  if (NumBits > TI.getMaxBitIntWidth()) {
+  if (NumBits > MaxBits) {
     Diag(Loc, diag::err_bit_int_max_size)
-        << IsUnsigned << static_cast<uint64_t>(TI.getMaxBitIntWidth());
+        << IsUnsigned << static_cast<uint64_t>(MaxBits);
     return QualType();
   }
 

@@ -512,7 +512,7 @@ public:
   llvm::SmallVector<Builtin::InfosShard> getTargetBuiltins() const override;
 
   bool hasBitIntType() const override { return true; }
-  size_t getMaxBitIntWidth() const override {
+  size_t getDefaultMaxBitIntWidth() const override {
     return llvm::IntegerType::MAX_INT_BITS;
   }
 };
@@ -840,7 +840,7 @@ public:
   llvm::SmallVector<Builtin::InfosShard> getTargetBuiltins() const override;
 
   bool hasBitIntType() const override { return true; }
-  size_t getMaxBitIntWidth() const override {
+  size_t getDefaultMaxBitIntWidth() const override {
     return llvm::IntegerType::MAX_INT_BITS;
   }
 

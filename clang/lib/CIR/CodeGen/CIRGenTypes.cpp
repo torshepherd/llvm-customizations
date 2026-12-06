@@ -13,6 +13,8 @@
 #include "clang/Basic/TargetInfo.h"
 #include "clang/CIR/Dialect/IR/CIRTypes.h"
 #include "clang/CIR/MissingFeatures.h"
+#include "llvm/ADT/Twine.h"
+#include "llvm/Support/ErrorHandling.h"
 
 #include <cassert>
 
@@ -651,8 +653,11 @@ mlir::Type CIRGenTypes::convertType(QualType type) {
   case Type::BitInt: {
     const auto *bitIntTy = cast<BitIntType>(type);
     unsigned numBits = bitIntTy->getNumBits();
-    assert(numBits <= cir::IntType::maxBitwidth() &&
-           "_BitInt width exceeds CIR IntType maximum");
+    if (numBits > cir::IntType::maxBitwidth())
+      llvm::reportFatalUsageError(llvm::Twine("_BitInt width ") +
+                                  llvm::Twine(numBits) +
+                                  " exceeds the maximum width for CIR of " +
+                                  llvm::Twine(cir::IntType::maxBitwidth()));
     resultType =
         cir::IntType::get(&getMLIRContext(), numBits, bitIntTy->isSigned(),
                           /*isBitInt=*/true);

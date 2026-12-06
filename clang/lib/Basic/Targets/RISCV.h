@@ -110,7 +110,7 @@ public:
 
   bool hasBitIntType() const override { return true; }
 
-  size_t getMaxBitIntWidth() const override {
+  size_t getDefaultMaxBitIntWidth() const override {
     return llvm::IntegerType::MAX_INT_BITS;
   }
 

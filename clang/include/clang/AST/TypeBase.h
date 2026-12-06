@@ -8539,7 +8539,7 @@ class BitIntType final : public Type, public llvm::FoldingSetNode {
   friend class ASTContext;
   LLVM_PREFERRED_TYPE(bool)
   unsigned IsUnsigned : 1;
-  unsigned NumBits : 24;
+  unsigned NumBits : 31;
 
 protected:
   BitIntType(bool isUnsigned, unsigned NumBits);
