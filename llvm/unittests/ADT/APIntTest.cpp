@@ -57,6 +57,28 @@ TEST(APIntTest, WideMultiplyMatchesLimbKernel) {
   }
 }
 
+TEST(APIntTest, DivideLowBitMasks) {
+  for (unsigned Width : {257u, 1027u}) {
+    for (unsigned DenominatorBits : {63u, 64u, 65u, 79u, 128u, 257u}) {
+      const APInt B = APInt::getLowBitsSet(Width, DenominatorBits);
+      for (unsigned NumeratorBits : {0u, 65u, 127u, 128u, 130u, 257u, Width}) {
+        APInt A = APInt::getLowBitsSet(Width, NumeratorBits);
+        APInt Quotient, Remainder;
+        APInt::udivrem(A, B, Quotient, Remainder);
+        EXPECT_EQ(A.udiv(B), Quotient);
+        EXPECT_EQ(Remainder,
+                  APInt::getLowBitsSet(Width, NumeratorBits % DenominatorBits));
+
+        if (NumeratorBits > DenominatorBits + 1) {
+          A.clearBit(DenominatorBits + 1);
+          APInt::udivrem(A, B, Quotient, Remainder);
+          EXPECT_EQ(A.udiv(B), Quotient);
+        }
+      }
+    }
+  }
+}
+
 TEST(APIntTest, IsSameValue) {
   APInt One8(8, 1, /*isSigned=*/false);
   APInt Three4(4, 3, /*isSigned=*/false);

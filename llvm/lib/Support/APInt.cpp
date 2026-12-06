@@ -1649,7 +1649,8 @@ APInt APInt::udiv(const APInt &RHS) const {
   }
 
   // Get some facts about the LHS and RHS number of bits and words
-  unsigned lhsWords = getNumWords(getActiveBits());
+  unsigned lhsBits = getActiveBits();
+  unsigned lhsWords = getNumWords(lhsBits);
   unsigned rhsBits  = RHS.getActiveBits();
   unsigned rhsWords = getNumWords(rhsBits);
   assert(rhsWords && "Divided by zero???");
@@ -1670,6 +1671,17 @@ APInt APInt::udiv(const APInt &RHS) const {
   if (lhsWords == 1) // rhsWords is 1 if lhsWords is 1.
     // All high words are zero, just use native divide
     return APInt(BitWidth, this->U.pVal[0] / RHS.U.pVal[0]);
+
+  // When both operands are low-bit masks, dividing (2^N - 1) by
+  // (2^K - 1) gives one bit at N-K, N-2K, ... down to N mod K. The
+  // remaining low N mod K bits of the numerator form the remainder.
+  // Leave single-limb denominators on the existing linear-time path.
+  if (rhsWords > 1 && RHS.countr_one() == rhsBits && countr_one() == lhsBits) {
+    APInt Quotient(BitWidth, 0);
+    for (unsigned I = lhsBits % rhsBits; I <= lhsBits - rhsBits; I += rhsBits)
+      Quotient.setBit(I);
+    return Quotient;
+  }
 
   // We have to compute it the hard way. Invoke the Knuth divide algorithm.
   APInt Quotient(BitWidth, 0); // to hold result.
