@@ -234,8 +234,48 @@ APInt APInt::operator*(const APInt& RHS) const {
     return APInt(BitWidth, U.VAL * RHS.U.VAL, /*isSigned=*/false,
                  /*implicitTrunc=*/true);
 
-  APInt Result(getMemory(getNumWords()), getBitWidth());
-  tcMultiply(Result.U.pVal, U.pVal, RHS.U.pVal, getNumWords());
+  const unsigned Words = getNumWords();
+  // At this size, counting active words and clearing a separate accumulator
+  // can cost more than using the existing triangular kernel directly.
+  if (Words <= 8) {
+    APInt Result(getMemory(Words), BitWidth);
+    tcMultiply(Result.U.pVal, U.pVal, RHS.U.pVal, Words);
+    Result.clearUnusedBits();
+    return Result;
+  }
+
+  const WordType *Inner = U.pVal;
+  const WordType *Outer = RHS.U.pVal;
+  unsigned InnerWords = getNumWords(getActiveBits());
+  unsigned OuterWords = getNumWords(RHS.getActiveBits());
+  if (InnerWords > OuterWords) {
+    std::swap(Inner, Outer);
+    std::swap(InnerWords, OuterWords);
+  }
+  if (!InnerWords)
+    return APInt(BitWidth, 0);
+
+  if (InnerWords == 1) {
+    APInt Result(getMemory(Words), BitWidth);
+    const unsigned Written = std::min(OuterWords + 1, Words);
+    tcMultiplyPart(Result.U.pVal, Outer, Inner[0], 0, OuterWords, Written,
+                   /*add=*/false);
+    std::fill(Result.U.pVal + Written, Result.U.pVal + Words, 0);
+    Result.clearUnusedBits();
+    return Result;
+  }
+
+  APInt Result(BitWidth, 0);
+  for (unsigned I = 0; I != OuterWords; ++I) {
+    if (Outer[I] == 0)
+      continue;
+    // Any carry lands past the end of all previous rows, so the extra limb
+    // can be written directly. At the precision boundary discard the carry.
+    const unsigned Available = Words - I;
+    tcMultiplyPart(Result.U.pVal + I, Inner, Outer[I], 0,
+                   std::min(InnerWords, Available),
+                   std::min(InnerWords + 1, Available), /*add=*/true);
+  }
   Result.clearUnusedBits();
   return Result;
 }

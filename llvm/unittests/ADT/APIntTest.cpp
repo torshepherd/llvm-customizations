@@ -17,6 +17,7 @@
 #include <array>
 #include <limits>
 #include <optional>
+#include <random>
 
 using namespace llvm;
 
@@ -27,6 +28,33 @@ TEST(APIntTest, ValueInit) {
   EXPECT_TRUE(!Zero);
   EXPECT_TRUE(!Zero.zext(64));
   EXPECT_TRUE(!Zero.sext(64));
+}
+
+TEST(APIntTest, WideMultiplyMatchesLimbKernel) {
+  std::mt19937_64 Random(0x3dd0);
+  for (unsigned Width : {255u, 257u, 512u, 513u, 1031u, 4099u}) {
+    const unsigned Words = APInt::getNumWords(Width);
+    SmallVector<uint64_t> LHS(Words), RHS(Words), Product(Words);
+    for (unsigned Trial = 0; Trial != 96; ++Trial) {
+      // Include zero, single-limb, dense, sparse, and asymmetrically padded
+      // values. The non-word-aligned widths also exercise modular truncation.
+      unsigned LHSWords = Trial % (Words + 1);
+      for (unsigned I = 0; I != Words; ++I) {
+        LHS[I] = I < LHSWords ? Random() : 0;
+        RHS[I] = Trial % 2 == 0 || I % 3 == 0 ? Random() : 0;
+      }
+      APInt A(Width, LHS), B(Width, RHS);
+      APInt::tcMultiply(Product.data(), A.getRawData(), B.getRawData(), Words);
+      const APInt Expected(Width, Product);
+      EXPECT_EQ(A * B, Expected);
+      EXPECT_EQ(B * A, Expected);
+      if (Trial % 3 == 0) {
+        APInt::tcMultiply(Product.data(), B.getRawData(), B.getRawData(), Words);
+        B *= B;
+        EXPECT_EQ(B, APInt(Width, Product));
+      }
+    }
+  }
 }
 
 TEST(APIntTest, IsSameValue) {
