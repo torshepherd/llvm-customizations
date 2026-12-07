@@ -1,0 +1,7 @@
+profile,width,operation,repeat_tus,sample,status,wall_s,user_s,system_s,peak_rss_kib,minor_faults,major_faults,observed_anon_huge_kib,observed_pte_kib,diagnostic
+mimalloc3-keep,200000000,mixed,1,1,ok,0.302251,0.258898,0.040452,400160,1468,0,,,
+mimalloc3-keep-no-thp,200000000,mixed,1,1,ok,1.030689,0.399713,0.392446,388352,87031,0,,,
+jemalloc-thp,200000000,mixed,1,1,ok,0.475314,0.228927,0.217086,399176,15028,0,,,
+jemalloc-no-oversize,200000000,mixed,1,1,ok,2.597597,0.446220,2.102464,387780,502164,0,,,
+jemalloc-decay-keep,200000000,mixed,1,1,ok,0.921059,0.365976,0.439950,388864,87082,0,,,
+jemalloc-keep,200000000,mixed,1,1,ok,0.832341,0.344884,0.410029,388736,87062,0,,,

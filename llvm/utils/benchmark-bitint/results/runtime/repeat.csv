@@ -1,0 +1,8 @@
+profile,width,operation,repeat_tus,sample,status,wall_s,user_s,system_s,peak_rss_kib,minor_faults,major_faults,observed_anon_huge_kib,observed_pte_kib,diagnostic
+stock,200000000,mixed,3,1,ok,4.815792,0.969379,3.809702,386968,1031491,0,,,
+glibc-thp,200000000,mixed,3,1,ok,0.911183,0.521361,0.386948,389296,4454,0,,,
+glibc-heap-thp,200000000,mixed,3,1,ok,0.613711,0.584827,0.028039,389632,2018,0,,,
+mimalloc-thp-keep,200000000,mixed,3,1,ok,0.592598,0.559646,0.031979,397640,1441,0,,,
+mimalloc3-balanced,200000000,mixed,3,1,ok,0.649058,0.620164,0.028007,399904,1467,0,,,
+jemalloc-thp-keep,200000000,mixed,3,1,ok,0.694466,0.669244,0.024189,403048,2106,0,,,
+jemalloc-balanced,200000000,mixed,3,1,ok,1.634042,0.610685,0.981886,400592,114531,0,,,

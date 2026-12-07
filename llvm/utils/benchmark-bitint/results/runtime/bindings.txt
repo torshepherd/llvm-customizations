@@ -1,0 +1,116 @@
+stock
+   libstdc++.so.6 _Znam libstdc++.so.6
+   clang-22 _Znam libstdc++.so.6
+   clang-22 _Znwm libstdc++.so.6
+   clang-22 free libc.so.6
+   clang-22 malloc libc.so.6
+   clang-22 calloc libc.so.6
+   clang-22 calloc libc.so.6
+   clang-22 free libc.so.6
+   clang-22 malloc libc.so.6
+   libstdc++.so.6 malloc libc.so.6
+   libstdc++.so.6 _Znwm libstdc++.so.6
+   libstdc++.so.6 free libc.so.6
+mimalloc-eager
+   libstdc++.so.6 _Znam libmimalloc.so.2
+   clang-22 _Znam libmimalloc.so.2
+   clang-22 _Znwm libmimalloc.so.2
+   clang-22 free libmimalloc.so.2
+   clang-22 malloc libmimalloc.so.2
+   clang-22 calloc libmimalloc.so.2
+   clang-22 calloc libmimalloc.so.2
+   clang-22 free libmimalloc.so.2
+   clang-22 malloc libmimalloc.so.2
+   libstdc++.so.6 malloc libmimalloc.so.2
+mimalloc: option 'eager_commit': 1
+mimalloc: option 'arena_eager_commit': 1
+mimalloc: option 'purge_decommits': 1
+mimalloc: option 'allow_large_os_pages': 0
+mimalloc: option 'reserve_os_memory': 0
+mimalloc: option 'eager_commit_delay': 0
+mimalloc: option 'purge_delay': -1
+mimalloc: option 'arena_reserve': 2097152
+mimalloc: option 'arena_purge_mult': 10
+mimalloc: option 'purge_extend_delay': 1
+   libstdc++.so.6 _Znwm libmimalloc.so.2
+mimalloc-thp-keep
+   libstdc++.so.6 _Znam libmimalloc.so.2
+   clang-22 _Znam libmimalloc.so.2
+   clang-22 _Znwm libmimalloc.so.2
+   clang-22 free libmimalloc.so.2
+   clang-22 malloc libmimalloc.so.2
+   clang-22 calloc libmimalloc.so.2
+   clang-22 calloc libmimalloc.so.2
+   clang-22 free libmimalloc.so.2
+   clang-22 malloc libmimalloc.so.2
+   libstdc++.so.6 malloc libmimalloc.so.2
+mimalloc: option 'eager_commit': 1
+mimalloc: option 'arena_eager_commit': 2
+mimalloc: option 'purge_decommits': 1
+mimalloc: option 'allow_large_os_pages': 1
+mimalloc: option 'reserve_os_memory': 0
+mimalloc: option 'eager_commit_delay': 1
+mimalloc: option 'purge_delay': -1
+mimalloc: option 'arena_reserve': 1048576
+mimalloc: option 'arena_purge_mult': 10
+mimalloc: option 'purge_extend_delay': 1
+   libstdc++.so.6 _Znwm libmimalloc.so.2
+mimalloc3-eager
+   libstdc++.so.6 _Znam libmimalloc.so.3
+   clang-22 _Znam libmimalloc.so.3
+   clang-22 _Znwm libmimalloc.so.3
+   clang-22 free libmimalloc.so.3
+   clang-22 malloc libmimalloc.so.3
+   clang-22 calloc libmimalloc.so.3
+   clang-22 calloc libmimalloc.so.3
+   clang-22 free libmimalloc.so.3
+   clang-22 malloc libmimalloc.so.3
+   libstdc++.so.6 malloc libmimalloc.so.3
+option 'arena_eager_commit': 1
+option 'purge_decommits': 1
+option 'allow_large_os_pages': 0
+option 'reserve_os_memory': 2097152 KiB
+option 'purge_delay': -1
+option 'arena_reserve': 2097152 KiB
+option 'arena_purge_mult': 4
+option 'allow_thp': 2
+option 'arena_purge_min_size': 0 KiB
+option 'arena_max_object_size': 2097152 KiB
+option 'arena_is_numa_local': 0
+option 'arena_purge_immediate_size': 32768 KiB
+   libstdc++.so.6 _Znwm libmimalloc.so.3
+jemalloc-thp-keep
+   libstdc++.so.6 _Znam libjemalloc.so.2
+   clang-22 _Znam libjemalloc.so.2
+   clang-22 _Znwm libjemalloc.so.2
+   clang-22 free libjemalloc.so.2
+   clang-22 malloc libjemalloc.so.2
+   clang-22 calloc libjemalloc.so.2
+   clang-22 calloc libjemalloc.so.2
+   clang-22 free libjemalloc.so.2
+   clang-22 malloc libjemalloc.so.2
+   libstdc++.so.6 malloc libjemalloc.so.2
+<jemalloc>: -- Set conf value: abort_conf:true
+<jemalloc>: -- Set conf value: thp:always
+<jemalloc>: -- Set conf value: oversize_threshold:0
+<jemalloc>: -- Set conf value: retain:true
+<jemalloc>: -- Set conf value: dirty_decay_ms:-1
+<jemalloc>: -- Set conf value: muzzy_decay_ms:-1
+<jemalloc>: -- Set conf value: confirm_conf:true
+   libstdc++.so.6 _Znwm libjemalloc.so.2
+tcmalloc-keep
+   libstdc++.so.6 _Znam libtcmalloc_minimal.so.4
+   clang-22 _Znam libtcmalloc_minimal.so.4
+   clang-22 _Znwm libtcmalloc_minimal.so.4
+   clang-22 free libtcmalloc_minimal.so.4
+   clang-22 malloc libtcmalloc_minimal.so.4
+   clang-22 calloc libtcmalloc_minimal.so.4
+   clang-22 calloc libtcmalloc_minimal.so.4
+   clang-22 free libtcmalloc_minimal.so.4
+   clang-22 malloc libtcmalloc_minimal.so.4
+   libstdc++.so.6 malloc libtcmalloc_minimal.so.4
+   libstdc++.so.6 _Znwm libtcmalloc_minimal.so.4
+glibc.malloc.mmap_max: 0 (min: 0, max: 2147483647)
+glibc.malloc.trim_threshold: 0x40000000 (min: 0x0, max: 0xffffffffffffffff)
+glibc.malloc.hugetlb: 0x1 (min: 0x0, max: 0xffffffffffffffff)
+glibc.malloc.top_pad: 0x8000000 (min: 0x0, max: 0xffffffffffffffff)

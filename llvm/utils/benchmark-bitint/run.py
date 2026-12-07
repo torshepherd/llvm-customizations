@@ -25,6 +25,19 @@ FIELDS = (
 )
 
 
+def clang_command(binary, width, operation, mode, max_width=None, repeat=1):
+    command = [
+        str(binary.resolve()), "-cc1", "-triple", "x86_64-unknown-linux-gnu",
+        "-std=c++23", "-fsyntax-only", f"-DBITS={width}",
+        f"-DOP={COMPILER_OPS.index(operation)}",
+    ]
+    if max_width:
+        command.append(f"-fexperimental-max-bitint-width={max_width}")
+    if mode == "experimental":
+        command.append("-fexperimental-new-constant-interpreter")
+    return command + [str(Path(__file__).with_name("constexpr.cpp").resolve())] * repeat
+
+
 def run(command, limit):
     with tempfile.TemporaryDirectory() as tmp:
         timing = Path(tmp, "time")
@@ -84,16 +97,8 @@ def main():
                 if operation == "empty" and width != options.widths[0]:
                     continue
                 if options.clang:
-                    command = [
-                        str(options.clang.resolve()), "-cc1", "-triple",
-                        "x86_64-unknown-linux-gnu", "-std=c++23", "-fsyntax-only",
-                        f"-DBITS={width}", f"-DOP={COMPILER_OPS.index(operation)}",
-                        str(Path(__file__).with_name("constexpr.cpp").resolve()),
-                    ]
-                    if options.max_width:
-                        command.append(f"-fexperimental-max-bitint-width={options.max_width}")
-                    if mode == "experimental":
-                        command.append("-fexperimental-new-constant-interpreter")
+                    command = clang_command(options.clang, width, operation, mode,
+                                            options.max_width)
                 else:
                     command = [
                         str(options.apint.resolve()), str(width), operation,

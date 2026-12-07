@@ -1,0 +1,15 @@
+Guest-wide increments during the observed billion-bit batch
+pswpin 0
+pswpout 0
+pgfault 5753310
+pgmajfault 0
+pgscan_kswapd 0
+pgscan_direct 0
+compact_stall 0
+thp_fault_alloc 8784
+thp_fault_fallback 0
+Memory pressure before and after
+some avg10=0.00 avg60=0.00 avg300=0.00 total=1036975
+full avg10=0.00 avg60=0.00 avg300=0.00 total=1026446
+some avg10=0.00 avg60=0.00 avg300=0.00 total=1036975
+full avg10=0.00 avg60=0.00 avg300=0.00 total=1026446

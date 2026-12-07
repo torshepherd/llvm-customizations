@@ -1,0 +1,5 @@
+profile,width,phase,wall_s,errors,rss_kib,hwm_kib,pte_kib,anon_huge_kib,minor_faults_total,major_faults_total,user_s_total,system_s_total
+glibc-heap-thp,400000000,edit-1,0.942496,0,738972,787808,1604,585728,31890,0,1.22,0.46
+glibc-heap-thp,400000000,edit-2,0.479828,0,765684,815288,1656,585728,42155,0,2.05,0.57
+glibc-heap-thp,400000000,edit-3,0.573333,0,848964,899848,1820,634880,53255,0,3.01,0.73
+glibc-heap-thp,400000000,closed-idle,8.000734,0,861240,899848,1840,634880,56455,0,3.24,0.74

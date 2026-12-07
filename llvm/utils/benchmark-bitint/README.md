@@ -4,6 +4,10 @@ This suite uses synthetic operands for bit-parallel constant evaluation. Use
 the compiler cases to measure frontend cost and the native cases to isolate
 APInt arithmetic.
 
+The runtime follow-up compares allocator reuse and transparent huge pages on
+the same compiler binary. It includes memory syscall traces, page-fault data,
+and repeated clangd edits. [Runtime allocator report and wrapper settings](runtime-allocators.md)
+
 ## Build and run
 
 From the repository root, with CMake 3.31 or newer, Ninja, and GNU time:

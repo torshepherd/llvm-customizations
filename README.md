@@ -20,6 +20,11 @@ predication expression took 18.04 s and peaked at 1.67 GiB RSS. Whole-width
 allocations and copies dominate at that scale, and dense multiplication still
 scales quadratically. [Technical write-up, benchmarks, and measurements](llvm/utils/benchmark-bitint/README.md)
 
+The allocator follow-up used the same compiler binary for every run. On my
+WSL2 machine, jemalloc with transparent huge pages and allocation reuse cut
+the billion-bit benchmark from 11.96 s to 1.69 s. I also measured how much
+memory each profile kept after edits in clangd. [Allocator benchmarks and wrapper configurations](llvm/utils/benchmark-bitint/runtime-allocators.md)
+
 ## `clangd` features:
 
 ### Fix all

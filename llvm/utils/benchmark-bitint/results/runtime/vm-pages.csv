@@ -1,0 +1,15 @@
+mode,phase,wall_s,user_s,system_s,minor_faults,major_faults
+4k,reserve,0.000013,0.000012,0.000000,0,0
+4k,first-write-one-byte-per-page,0.479191,0.034598,0.410345,131072,0
+4k,resident-memset,0.043833,0.043836,0.000000,0,0
+4k,drop-resident-pages,0.127106,0.001173,0.125940,0,0
+4k,populate-shared-zero,0.113531,0.000000,0.113536,131072,0
+4k,populate-private-writable,0.424971,0.000000,0.424984,131072,0
+4k,unmap-resident,0.140529,0.000000,0.140520,0,0
+thp,reserve,0.000015,0.000000,0.000014,0,0
+thp,first-write-one-byte-per-page,0.462161,0.004068,0.456044,256,0
+thp,resident-memset,0.022361,0.022363,0.000000,0,0
+thp,drop-resident-pages,0.004093,0.001940,0.002154,0,0
+thp,populate-shared-zero,0.000439,0.000025,0.000414,256,0
+thp,populate-private-writable,0.481217,0.000186,0.481006,131072,0
+thp,unmap-resident,0.126746,0.000109,0.126643,0,0

@@ -1,0 +1,25 @@
+stock
+# Total Lost Samples: 0
+# Samples: 177  of event 'cpu-clock:u'
+    62.71%           111  clang-22  libc.so.6      [.] __memmove_avx512_unaligned_erms
+    14.69%            26  clang-22  libc.so.6      [.] __memset_avx512_unaligned_erms
+     6.21%            11  clang-22  clang-22       [.] llvm::APInt::tcShiftLeft(unsigned long*, unsigned int, unsigned int)
+     3.95%             7  clang-22  clang-22       [.] llvm::APInt::operator-=(llvm::APInt const&)
+     2.26%             4  clang-22  clang-22       [.] llvm::APInt::countLeadingZerosSlowCase() const
+     2.26%             4  clang-22  clang-22       [.] llvm::APInt::countTrailingOnesSlowCase() const
+     2.26%             4  clang-22  clang-22       [.] llvm::APInt::tcShiftRight(unsigned long*, unsigned int, unsigned int)
+     1.69%             3  clang-22  libgcc_s.so.1  [.] __popcountdi2
+     1.13%             2  clang-22  clang-22       [.] llvm::APInt::compare(llvm::APInt const&) const
+     1.13%             2  clang-22  clang-22       [.] llvm::APInt::flipAllBitsSlowCase()
+mimalloc3-eager
+# Total Lost Samples: 0
+# Samples: 134  of event 'cpu-clock:u'
+    65.67%            88  clang-22  libc.so.6      [.] __memmove_avx512_unaligned_erms
+     8.21%            11  clang-22  clang-22       [.] llvm::APInt::tcShiftLeft(unsigned long*, unsigned int, unsigned int)
+     6.72%             9  clang-22  libc.so.6      [.] __memset_avx512_unaligned_erms
+     3.73%             5  clang-22  clang-22       [.] llvm::APInt::operator-=(llvm::APInt const&)
+     2.99%             4  clang-22  clang-22       [.] llvm::APInt::tcShiftRight(unsigned long*, unsigned int, unsigned int)
+     2.24%             3  clang-22  clang-22       [.] llvm::APInt::compare(llvm::APInt const&) const
+     2.24%             3  clang-22  clang-22       [.] llvm::APInt::countLeadingZerosSlowCase() const
+     2.24%             3  clang-22  libgcc_s.so.1  [.] __popcountdi2
+     1.49%             2  clang-22  clang-22       [.] llvm::APInt::countTrailingOnesSlowCase() const

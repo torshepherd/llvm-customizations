@@ -1,0 +1,9 @@
+512 MiB anonymous page probe after first write by page
+4k
+AnonHugePages:         0 kB
+VmPTE:	    1080 kB
+thp
+AnonHugePages:    524288 kB
+VmPTE:	    1072 kB
+MAP_HUGETLB (2097152 bytes): mmap: Cannot allocate memory
+MAP_HUGETLB (1073741824 bytes): mmap: Cannot allocate memory
