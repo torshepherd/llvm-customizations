@@ -2,6 +2,24 @@
 
 This repo is my running contributions and personal changes to `clangd` and `clang-tidy`. I'll try to merge as many of my updates as are accepted upstream to https://github.com/llvm/llvm-project.
 
+## Wide integers in constant evaluation
+
+For Advent of constexpr, I use `unsigned _BitInt` values as wide bitmaps for
+compile-time computation. This fork lets Clang evaluate integers up to
+1,073,741,824 bits with `-fexperimental-max-bitint-width=<N>`. On x86-64, the
+default is 8,388,608 bits, which is also LLVM IR's limit. A folded result can
+use wider intermediates. If code generation needs to emit a wider integer,
+Clang reports an error.
+
+APInt multiplication now skips zero limbs and bounds work by the significant
+limbs of each operand. Division between two low-bit masks builds the geometric
+quotient directly. On my WSL2 machine, the existing Day 3 source went from
+11.00 s to 0.18 s with the same Clang frontend and the experimental constexpr
+interpreter. In a synthetic test, a billion-bit division, broadcast, and
+predication expression took 18.04 s and peaked at 1.67 GiB RSS. Whole-width
+allocations and copies dominate at that scale, and dense multiplication still
+scales quadratically. [Technical write-up, benchmarks, and measurements](llvm/utils/benchmark-bitint/README.md)
+
 ## `clangd` features:
 
 ### Fix all
