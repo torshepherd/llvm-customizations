@@ -32,6 +32,7 @@
 #include "llvm/IR/Instruction.h"
 #include "llvm/IR/Instructions.h"
 #include "llvm/IR/LLVMContext.h"
+#include "llvm/IR/Module.h"
 #include "llvm/IR/PassManager.h"
 #include "llvm/IR/Type.h"
 #include "llvm/ProfileData/InstrProf.h"
@@ -174,6 +175,8 @@ private:
   bool Changed;
   std::vector<MemOp> WorkList;
   bool perform(MemOp MO);
+  bool trySmallCopyRange(MemOp MO, ArrayRef<InstrProfValueData> VDs,
+                         uint64_t Total, uint64_t RawTotal);
 };
 
 static bool isProfitable(const InstrumentationOptions &Opts, uint64_t Count,
@@ -194,6 +197,80 @@ static inline uint64_t getScaledCount(const InstrumentationOptions &Opts,
   bool Overflowed;
   uint64_t ScaleCount = SaturatingMultiply(Count, Num, &Overflowed);
   return ScaleCount / Denom;
+}
+
+// Try one small bucket only when no exact-size promotion was profitable.
+// A bucket key B+1 denotes [B+1, 2B-1]. Two B-byte copies at offsets 0
+// and N-B cover [0,N) without overreading. Their overlapping stores have
+// identical source offsets. This relies on ordinary memcpy semantics.
+bool MemOPSizeOpt::trySmallCopyRange(MemOp MO, ArrayRef<InstrProfValueData> VDs,
+                                     uint64_t Total, uint64_t RawTotal) {
+  auto *MI = dyn_cast<MemCpyInst>(MO.I);
+  if (!MI || MI->getIntrinsicID() != Intrinsic::memcpy || MI->isVolatile() ||
+      MI->hasOperandBundles() || MI->isTailCall() ||
+      MI->getDestAddressSpace() || MI->getSourceAddressSpace() ||
+      !MI->getLength()->getType()->isIntegerTy(64) ||
+      isa<Constant>(MI->getLength()) || Func.hasPersonalityFn() ||
+      Func.hasFnAttribute(Attribute::Naked) ||
+      Func.getParent()->getTargetTriple().getArch() != Triple::x86_64 ||
+      Func.getDataLayout().getPointerSizeInBits() != 64)
+    return false;
+
+  const auto &Top = VDs.front();
+  if ((Top.Value != 9 && Top.Value != 17) || Top.Count > RawTotal)
+    return false;
+  uint64_t B = Top.Value - 1;
+  if (2 * B - 1 > Opts.memop_value_prof_max_opt_size)
+    return false;
+
+  uint64_t Hits = getScaledCount(Opts, Top.Count, Total, RawTotal);
+  // Require at least 60% of the scaled site count, rounding up.
+  uint64_t MinHits = (Total / 5) * 3 + divideCeil((Total % 5) * 3, 5u);
+  if (!Hits || Hits > Total || Hits < MinHits ||
+      !isProfitable(Opts, Hits, Total))
+    return false;
+
+  BasicBlock *Head = MI->getParent();
+  auto Freq = BFI.getBlockFreq(Head);
+  IRBuilder<> IR(MI);
+  Value *N = IR.CreateFreeze(MI->getLength(), "memop.len");
+  MI->setLength(N);
+  Value *InRange = IR.CreateICmpULT(IR.CreateSub(N, IR.getInt64(B + 1)),
+                                    IR.getInt64(B - 1), "memop.inrange");
+  DomTreeUpdater DTU(DT, DomTreeUpdater::UpdateStrategy::Eager);
+  Instruction *Hot, *Cold;
+  SplitBlockAndInsertIfThenElse(InRange, MI, &Hot, &Cold, nullptr, &DTU);
+  Hot->getParent()->setName("MemOP.Range");
+  Cold->getParent()->setName("MemOP.Default");
+  BFI.setBlockFreq(MI->getParent(), Freq);
+  auto Prob = BranchProbability::getBranchProbability(Hits, Total);
+  BFI.setBlockFreq(Hot->getParent(), Freq * Prob);
+  BFI.setBlockFreq(Cold->getParent(), Freq * Prob.getCompl());
+  setProfMetadata(Head->getTerminator(), {Hits, Total - Hits}, Hits);
+
+  IR.SetInsertPoint(Hot);
+  Value *Offset = IR.CreateSub(N, IR.getInt64(B));
+  Value *Dst = IR.CreateFreeze(MI->getRawDest());
+  Value *Src = IR.CreateFreeze(MI->getRawSource());
+  Value *EndDst = IR.CreateGEP(IR.getInt8Ty(), Dst, Offset);
+  Value *EndSrc = IR.CreateGEP(IR.getInt8Ty(), Src, Offset);
+  IR.CreateMemCpy(Dst, MI->getDestAlign(), Src, MI->getSourceAlign(), B);
+  IR.CreateMemCpy(EndDst, Align(1), EndSrc, Align(1), B);
+
+  MI->moveBefore(Cold->getIterator());
+  MI->setMetadata(LLVMContext::MD_prof, nullptr);
+  if (RawTotal > Top.Count && VDs.size() > 1)
+    annotateValueSite(*Func.getParent(), *MI, VDs.drop_front(),
+                      RawTotal - Top.Count, IPVK_MemOPSize, VDs.size());
+
+  ORE.emit([&]() {
+    using namespace ore;
+    return OptimizationRemark(DEBUG_TYPE, "SmallCopyRange", MI)
+           << "specialized memcpy range " << NV("MinSize", B + 1) << " to "
+           << NV("MaxSize", 2 * B - 1) << " with count " << NV("Count", Hits)
+           << " out of " << NV("Total", Total);
+  });
+  return true;
 }
 
 bool MemOPSizeOpt::perform(MemOp MO) {
@@ -286,7 +363,8 @@ bool MemOPSizeOpt::perform(MemOp MO) {
   }
 
   if (Version == 0)
-    return false;
+    return Opts.pgo_memop_small_copy_ranges &&
+           trySmallCopyRange(MO, VDs, TotalCount, SavedTotalCount);
 
   CaseCounts[0] = RemainCount;
   if (RemainCount > MaxCount)

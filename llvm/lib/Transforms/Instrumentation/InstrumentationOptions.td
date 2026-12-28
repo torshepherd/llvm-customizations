@@ -706,6 +706,8 @@ defm : BoolField<"pgo-memop-optimize-memcmp-bcmp", "true",
 // The percent threshold to optimize memory intrinsic calls.
 defm : ValueField<"pgo-memop-percent-threshold", "unsigned", "40",
   "The percentage threshold for the memory intrinsic calls optimization">;
+defm : BoolField<"pgo-memop-small-copy-ranges", "false",
+  "Specialize dominant 9-15 and 17-31 byte memcpy ranges on x86-64">;
 // Scale the counts from the annotation using the BB count value.
 defm : BoolField<"pgo-memop-scale-count", "true",
   "Scale the memop size counts using the basic  block count value">;
