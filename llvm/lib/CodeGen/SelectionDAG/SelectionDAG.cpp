@@ -10546,6 +10546,8 @@ SDValue SelectionDAG::getMemcpy(
       .setDiscardResult()
       .setTailCall(IsTailCall);
 
+  // Preserve the intrinsic's call-site identity when it becomes a libcall.
+  CLI.NoMerge = CI && CI->hasFnAttr(Attribute::NoMerge);
   std::pair<SDValue,SDValue> CallResult = TLI->LowerCallTo(CLI);
   return CallResult.second;
 }
