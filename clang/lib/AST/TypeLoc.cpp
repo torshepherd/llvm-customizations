@@ -191,15 +191,16 @@ void TypeLoc::copy(TypeLoc other) {
 }
 
 SourceLocation TypeLoc::getBeginLoc() const {
+  SourceLocation LeftMost;
   TypeLoc Cur = *this;
-  TypeLoc LeftMost = Cur;
-  while (true) {
-    switch (Cur.getTypeLocClass()) {
+  // Dispatch once per node. Both the local range and the successor depend
+  // on the same concrete TypeLoc class.
+  auto Step = [&](auto TL, TypeLocClass Kind) -> TypeLoc {
+    switch (Kind) {
     case FunctionProto:
-      if (Cur.castAs<FunctionProtoTypeLoc>().getTypePtr()
-              ->hasTrailingReturn()) {
-        LeftMost = Cur;
-        break;
+      if (Cur.castAs<FunctionProtoTypeLoc>().getTypePtr()->hasTrailingReturn()) {
+        LeftMost = TL.getLocalSourceRange().getBegin();
+        return {};
       }
       [[fallthrough]];
     case FunctionNoProto:
@@ -207,21 +208,31 @@ SourceLocation TypeLoc::getBeginLoc() const {
     case DependentSizedArray:
     case IncompleteArray:
     case VariableArray:
-      // FIXME: Currently QualifiedTypeLoc does not have a source range
     case Qualified:
-      Cur = Cur.getNextTypeLoc();
-      continue;
+      return TL.getNextTypeLoc();
     default:
-      if (Cur.getLocalSourceRange().getBegin().isValid())
-        LeftMost = Cur;
-      Cur = Cur.getNextTypeLoc();
-      if (Cur.isNull())
-        break;
-      continue;
-    } // switch
-    break;
-  } // while
-  return LeftMost.getLocalSourceRange().getBegin();
+      SourceLocation Begin = TL.getLocalSourceRange().getBegin();
+      if (Begin.isValid())
+        LeftMost = Begin;
+      TypeLoc Next = TL.getNextTypeLoc();
+      // Preserve the original node's range if no usable position was found.
+      if (!Next && LeftMost.isInvalid())
+        LeftMost = getLocalSourceRange().getBegin();
+      return Next;
+    }
+  };
+
+  while (Cur) {
+    switch (Cur.getTypeLocClass()) {
+#define ABSTRACT_TYPELOC(CLASS, PARENT)
+#define TYPELOC(CLASS, PARENT)                                                 \
+    case CLASS:                                                                \
+      Cur = Step(Cur.castAs<CLASS##TypeLoc>(), CLASS);                         \
+      break;
+#include "clang/AST/TypeLocNodes.def"
+    }
+  }
+  return LeftMost;
 }
 
 SourceLocation TypeLoc::getEndLoc() const {

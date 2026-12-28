@@ -218,6 +218,23 @@ TEST(VarDecl, VMTypeFixedVarDeclRange) {
   EXPECT_TRUE(Verifier.match("int a[(int)(void*)1234];", varDecl(), Lang_C89));
 }
 
+TEST(TypeLoc, BeginLocWithMissingPointeeLocation) {
+  auto AST = tooling::buildASTFromCode("int *p;");
+  ASSERT_TRUE(AST);
+  ASTContext &Ctx = AST->getASTContext();
+  const auto &SM = Ctx.getSourceManager();
+  SourceLocation Start = SM.getLocForStartOfFile(SM.getMainFileID());
+  auto *Info = Ctx.getTrivialTypeSourceInfo(Ctx.getPointerType(Ctx.IntTy));
+  auto Pointer = Info->getTypeLoc().castAs<PointerTypeLoc>();
+  auto Pointee = Pointer.getPointeeLoc().castAs<BuiltinTypeLoc>();
+
+  EXPECT_TRUE(Pointer.getBeginLoc().isInvalid());
+  Pointer.setStarLoc(Start.getLocWithOffset(4));
+  EXPECT_EQ(Pointer.getStarLoc(), Pointer.getBeginLoc());
+  Pointee.setBuiltinLoc(Start);
+  EXPECT_EQ(Start, Pointer.getBeginLoc());
+}
+
 TEST(TypeLoc, IntRange) {
   RangeVerifier<TypeLoc> Verifier;
   Verifier.expectRange(1, 1, 1, 1);
